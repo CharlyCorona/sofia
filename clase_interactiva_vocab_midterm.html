@@ -83,6 +83,8 @@ const levels = [
 
 let curr = 0;
 let ml = 0;
+let logs = [];
+let attemptsOnCurr = 0;
 
 function speak(txt) {
   if ('speechSynthesis' in window) {
@@ -93,6 +95,32 @@ function speak(txt) {
   }
 }
 
+function buildMarkdownReport() {
+  const today = new Date().toISOString().slice(0, 10);
+  let md = `# 📊 Reporte de Sesión — Portal de Sofía\n`;
+  md += `- **Fecha:** ${today}\n`;
+  md += `- **Monedas de Lunita ganadas:** ${ml} ML\n\n`;
+  md += `## ✅ Desempeño por Nivel\n`;
+  logs.forEach((l, idx) => {
+    const status = l.errors.length === 0 ? "🟢 Dominado a la primera" : `🟡 Reforzar (${l.errors.length} error(es))`;
+    md += `${idx + 1}. **${l.title}** — ${status}\n`;
+    if (l.errors.length > 0) {
+      md += `   - *Errores cometidos:* ${l.errors.join(", ")}\n`;
+      md += `   - *Respuesta correcta:* ${l.correct}\n`;
+    }
+  });
+  return md;
+}
+
+function downloadMD() {
+  const md = buildMarkdownReport();
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Reporte_Sofia_${new Date().toISOString().slice(0,10)}.md`;
+  a.click();
+}
+
 function render() {
   const st = document.getElementById('stage');
   if (curr >= levels.length) {
@@ -101,10 +129,12 @@ function render() {
       <div class="lvl-badge">🎓 MEDALLA DESBLOQUEADA</div>
       <h1>¡Felicidades Sofía Corona!</h1>
       <div class="explain-box">Completaste los 3 Niveles y el Reto Final de hoy. Ganaste <b>+${ml} Monedas de Lunita (🐾🪙)</b> para tu Domingo.</div>
+      <button class="next-btn" style="display:block; background:#f59e0b; margin-bottom:10px;" onclick="downloadMD()">📥 Descargar Reporte (.md) para Papá</button>
       <button class="next-btn" style="display:block" onclick="location.href='index.html'">Volver al Portal</button>
     `;
     return;
   }
+  attemptsOnCurr = 0;
   const L = levels[curr];
   document.getElementById('prog').textContent = `Paso ${curr + 1} de ${levels.length}`;
   st.innerHTML = `
@@ -123,6 +153,7 @@ function check(i) {
   const L = levels[curr];
   const fb = document.getElementById('fb');
   const nxt = document.getElementById('nxt');
+  if (!logs[curr]) logs[curr] = { title: L.title, errors: [], correct: L.opts[L.ans] };
   if (i === L.ans) {
     fb.className = 'feedback ok';
     fb.textContent = '¡Excelente! +5 Monedas de Lunita 🐾🪙';
@@ -130,6 +161,8 @@ function check(i) {
     document.getElementById('coins').textContent = `🐾🪙 ${ml} ML`;
     nxt.style.display = 'block';
   } else {
+    attemptsOnCurr++;
+    logs[curr].errors.push(L.opts[i]);
     fb.className = 'feedback err';
     fb.textContent = L.hint;
   }
