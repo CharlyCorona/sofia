@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jueguito del Día — Clase Interactiva (3 Niveles)</title>
+<style>
+  :root { --bg: #0f172a; --card: #1e293b; --emerald: #10b981; --gold: #f59e0b; --purple: #8b5cf6; --red: #ef4444; --text: #f8fafc; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px 16px; max-width: 760px; margin: 0 auto; min-height: 100vh; }
+  a.back { color: #34d399; text-decoration: none; font-weight: 700; display: inline-block; margin-bottom: 14px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 18px; border-radius: 14px; border: 2px solid #334155; margin-bottom: 18px; }
+  .progress { font-weight: 800; color: var(--gold); }
+  .coins { font-weight: 800; color: var(--emerald); }
+  .stage { background: var(--card); border: 2px solid var(--purple); border-radius: 20px; padding: 24px; animation: popIn 0.35s ease; }
+  .lvl-badge { display: inline-block; background: rgba(139,92,246,0.2); color: #c4b5fd; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; margin-bottom: 10px; }
+  h1 { font-size: 1.5rem; margin-bottom: 12px; color: #fff; }
+  .explain-box { background: #0f172a; border-left: 5px solid var(--emerald); padding: 14px; border-radius: 10px; margin-bottom: 18px; line-height: 1.5; font-size: 1.05rem; }
+  .speak-btn { background: var(--gold); color: #0f172a; border: none; padding: 8px 14px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-bottom: 14px; font-size: 0.95rem; }
+  .q-text { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; color: #e2e8f0; }
+  .opts { display: grid; gap: 10px; }
+  .opt-btn { background: #334155; color: #fff; border: 2px solid #475569; padding: 14px; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; text-align: left; transition: transform 0.15s, border-color 0.2s; }
+  .opt-btn:hover { border-color: var(--emerald); transform: translateX(4px); }
+  .feedback { margin-top: 14px; padding: 12px; border-radius: 10px; font-weight: 700; display: none; }
+  .feedback.ok { display: block; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid var(--emerald); }
+  .feedback.err { display: block; background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid var(--red); }
+  .next-btn { margin-top: 14px; width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--emerald); color: #0f172a; font-weight: 800; font-size: 1.1rem; cursor: pointer; display: none; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← Volver al Portal</a>
+  <div class="top-bar">
+    <div class="progress" id="prog">Nivel 1 de 4</div>
+    <div class="coins" id="coins">🐾🪙 0 ML</div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+<script>
+const levels = [
+  {
+    badge: "NIVEL 1 • ABBREVIATIONS (LESSON 14)",
+    title: "Abreviaturas Mágicas",
+    explain: "Una abreviatura es la forma corta de una palabra. Casi siempre lleva Mayúscula y punto al final: <b>Doctor = Dr.</b> | <b>Street = St.</b>",
+    voice: "Doctor becomes D R period. Street becomes S T period.",
+    q: "¿Cómo se abrevia correctamente 'Main Street'?",
+    opts: ["Main st", "Main St.", "main St"],
+    ans: 1,
+    hint: "¡Casi! Recuerda: Mayúscula en la S y punto al final (St.)."
+  },
+  {
+    badge: "NIVEL 2 • VOCABULARY (SALA DE RESCATE)",
+    title: "Palabras Clave en Contexto",
+    explain: "<b>shallow</b> = poco profundo (not deep). <b>patience</b> = paciencia (esperar con calma). <b>furious</b> = muy enojado.",
+    voice: "Shallow means not deep. Patience means waiting calmly.",
+    q: "Completa: 'The water near the beach is ________ (not deep).'",
+    opts: ["furious", "shallow", "furniture"],
+    ans: 1,
+    hint: "Busca la palabra clave 'not deep' (no profundo). ¡Inténtalo otra vez!"
+  },
+  {
+    badge: "NIVEL 3 • GRAMMAR MIDTERM",
+    title: "Sentence vs. Fragment",
+    explain: "Una <b>Sentence</b> tiene sujeto + verbo y sentido completo. Un <b>Fragment</b> está incompleto (ej. 'Running in the park.').",
+    voice: "A complete sentence has a subject and a verb.",
+    q: "¿Cuál de estas es una Sentence COMPLETA?",
+    opts: ["Playing with Lunita.", "Sofía studies every day.", "In the blue backpack."],
+    ans: 1,
+    hint: "Elige la que tiene quién hace la acción (Sofía) y qué hace (studies)."
+  },
+  {
+    badge: "🏆 RETO FINAL DE SHIZ",
+    title: "¡Última Prueba para tu Medalla!",
+    explain: "En Subject-Verb Agreement: con <b>He / She / It</b> el verbo lleva <b>-s</b> (<i>She barks</i>). Con <b>They / We</b> NO lleva -s (<i>They bark</i>).",
+    voice: "She barks. They bark. You can do it, Sofia!",
+    q: "Elige la correcta: 'Lunita Pug ________ at the door.'",
+    opts: ["barks", "bark", "barking"],
+    ans: 0,
+    hint: "Lunita Pug es 'She' (1 perrita), así que el verbo lleva -s."
+  }
+];
+
+let curr = 0;
+let ml = 0;
+
+function speak(txt) {
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  }
+}
+
+function render() {
+  const st = document.getElementById('stage');
+  if (curr >= levels.length) {
+    document.getElementById('prog').textContent = "¡COMPLETADO! 🎉";
+    st.innerHTML = `
+      <div class="lvl-badge">🎓 MEDALLA DESBLOQUEADA</div>
+      <h1>¡Felicidades Sofía Corona!</h1>
+      <div class="explain-box">Completaste los 3 Niveles y el Reto Final de hoy. Ganaste <b>+${ml} Monedas de Lunita (🐾🪙)</b> para tu Domingo.</div>
+      <button class="next-btn" style="display:block" onclick="location.href='index.html'">Volver al Portal</button>
+    `;
+    return;
+  }
+  const L = levels[curr];
+  document.getElementById('prog').textContent = `Paso ${curr + 1} de ${levels.length}`;
+  st.innerHTML = `
+    <div class="lvl-badge">${L.badge}</div>
+    <h1>${L.title}</h1>
+    <div class="explain-box">${L.explain}</div>
+    <button class="speak-btn" onclick="speak('${L.voice}')">🔊 Escuchar en Inglés</button>
+    <div class="q-text">${L.q}</div>
+    <div class="opts">${L.opts.map((o, i) => `<button class="opt-btn" onclick="check(${i})">${o}</button>`).join('')}</div>
+    <div id="fb" class="feedback"></div>
+    <button id="nxt" class="next-btn" onclick="nextLvl()">Siguiente Nivel →</button>
+  `;
+}
+
+function check(i) {
+  const L = levels[curr];
+  const fb = document.getElementById('fb');
+  const nxt = document.getElementById('nxt');
+  if (i === L.ans) {
+    fb.className = 'feedback ok';
+    fb.textContent = '¡Excelente! +5 Monedas de Lunita 🐾🪙';
+    ml += 5;
+    document.getElementById('coins').textContent = `🐾🪙 ${ml} ML`;
+    nxt.style.display = 'block';
+  } else {
+    fb.className = 'feedback err';
+    fb.textContent = L.hint;
+  }
+}
+
+function nextLvl() {
+  curr++;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
